@@ -101,7 +101,7 @@ class GoogleHealthServiceUserRepository(
 
     @Throws(IOException::class, UserNotAuthorizedException::class)
     override fun getRefreshToken(user: User): String {
-        throw UnsupportedOperationException("Refresh tokens are managed by RSA, not PEP")
+        throw UnsupportedOperationException("Refresh tokens are managed by RADAR-Rest-Source-Auth, not by the push endpoint")
     }
 
     @Throws(IOException::class)
@@ -114,9 +114,10 @@ class GoogleHealthServiceUserRepository(
     }
 
     /**
-     * Make RSA refresh the user's token at Google, even if the cached or stored token has not
-     * expired. Used after Google answered 401, for example because the user revoked access or
-     * authorized again. If RSA cannot refresh, it answers 407 and marks the user unauthorized.
+     * Make RADAR-Rest-Source-Auth refresh the user's token at Google, even if the cached or stored
+     * token has not expired. Used after Google answered 401, for example because the user revoked
+     * access or authorized again. If RADAR-Rest-Source-Auth cannot refresh, it answers 407 and marks
+     * the user unauthorized.
      */
     @Throws(IOException::class)
     fun refreshOAuth2AccessToken(user: User): String =
@@ -184,11 +185,11 @@ class GoogleHealthServiceUserRepository(
         val call = try {
             client.newCall(request).execute()
         } catch (ex: ProtocolException) {
-            // RSA answers 407 when it could not refresh the token at Google and marked the user
-            // unauthorized. Without a proxy, OkHttp turns that 407 into this exception.
+            // RADAR-Rest-Source-Auth answers 407 when it could not refresh the token at Google and
+            // marked the user unauthorized. Without a proxy, OkHttp turns that 407 into this exception.
             if (ex.message?.contains("407") == true) {
                 throw UserNotAuthorizedException(
-                    "RSA reports the user unauthorized: ${request.url}",
+                    "RADAR-Rest-Source-Auth reports the user unauthorized: ${request.url}",
                 )
             }
             throw ex
