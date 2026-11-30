@@ -5,46 +5,33 @@ import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
-@Suppress("unused")
-class OAuth2TokenCache(private val removalAdvance: Duration = Duration.ofMinutes(30)) {
-    private val map = ConcurrentHashMap<String, OAuth2UserCredentials>()
+/**
+ * Caches the OAuth2 access tokens that RADAR-Rest-Source-Auth hands out for Garmin users.
+ *
+ * A token is reused until [expiryMargin] before it expires, and for at most [maxCacheDuration].
+ * The limit matters for users who connected with OAuth1: RADAR-Rest-Source-Auth stores their token
+ * with an expiry about 68 years ahead, and replaces it when it exchanges it for an OAuth2 token.
+ */
+class OAuth2TokenCache(
+    private val expiryMargin: Duration = Duration.ofMinutes(2),
+    private val maxCacheDuration: Duration = Duration.ofHours(1),
+) {
+    private val map = ConcurrentHashMap<String, CachedToken>()
 
-    fun put(userId: String, accessToken: String, expiry: Instant) {
-        map[userId] = OAuth2UserCredentials(accessToken, expiry)
-    }
-
-    fun remove(key: String) {
-        map.remove(key)
-    }
-
-    /**
-     * Get the value if it's still valid and not near expiry, otherwise call `fetch`,
-     * store a returned pair, and return the fresh value.
-     *
-     * @param fetch returns the new access token and its expiry time.
-     */
+    /** Returns the cached token of the user, or calls [fetch] and caches its result. */
     fun getOrFetchToken(key: String, fetch: () -> OAuth2UserCredentials): String {
-        val now = Instant.now()
-        val entry = map.compute(key) { _, existing ->
-            val shouldFetch = when {
-                existing == null -> true
-                now.isAfter(existing.expiresAt) || now == existing.expiresAt -> true
-                !now.isBefore(existing.expiresAt.minus(removalAdvance)) -> true
-                else -> false
-            }
+        map[key]?.takeIf { Instant.now().isBefore(it.validUntil) }?.let { return it.accessToken }
 
-            if (shouldFetch) {
-                fetch()
-            } else {
-                existing
-            }
-        }!!
-        return entry.accessToken
+        // Fetched outside the map, so a slow request never blocks the entries of other users.
+        val credentials = fetch()
+        val now = Instant.now()
+        val validUntil = credentials.expiresAt
+            ?.minus(expiryMargin)
+            ?.coerceAtMost(now.plus(maxCacheDuration))
+            ?: now
+        map[key] = CachedToken(credentials.accessToken, validUntil)
+        return credentials.accessToken
     }
 
-    fun isValidAndNotNear(key: String): Boolean {
-        val e = map[key] ?: return false
-        val now = Instant.now()
-        return now.isBefore(e.expiresAt.minus(removalAdvance))
-    }
+    private data class CachedToken(val accessToken: String, val validUntil: Instant)
 }

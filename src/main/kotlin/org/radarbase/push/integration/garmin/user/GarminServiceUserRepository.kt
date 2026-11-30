@@ -38,7 +38,7 @@ class GarminServiceUserRepository(
         ConcurrentHashMap<String, OAuth1UserCredentials>()
     }
     private val oAuth2CachedCredentials: OAuth2TokenCache by lazy {
-        OAuth2TokenCache(Duration.ofMinutes(30))
+        OAuth2TokenCache()
     }
     private var nextFetch = MIN_INSTANT
 
