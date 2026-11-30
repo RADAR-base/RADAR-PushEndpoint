@@ -21,7 +21,7 @@ class GarminOAuth1AuthValidator(
 ) : GarminAuthValidator(objectMapper, userRepository) {
 
     override fun extractToken(tree: JsonNode, request: ContainerRequestContext): String {
-        val userAccessToken = tree[tree.fieldNames().next()][0][USER_ACCESS_TOKEN_KEY]
+        val userAccessToken = tree[tree.fieldNames().next()]?.get(0)?.get(USER_ACCESS_TOKEN_KEY)
             ?: throw HttpUnauthorizedException("invalid_token", "No user access token provided")
         return userAccessToken.asText().also {
             request.setProperty(USER_ACCESS_TOKEN_KEY, it)

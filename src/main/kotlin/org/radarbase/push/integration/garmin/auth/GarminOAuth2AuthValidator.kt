@@ -21,7 +21,7 @@ class GarminOAuth2AuthValidator(
 ) : GarminAuthValidator(objectMapper, userRepository) {
 
     override fun extractToken(tree: JsonNode, request: ContainerRequestContext): String {
-        return tree[tree.fieldNames().next()][0][USER_ID_KEY]?.asText()
+        return tree[tree.fieldNames().next()]?.get(0)?.get(USER_ID_KEY)?.asText()
             ?: throw HttpUnauthorizedException("invalid_token", "No user ID provided")
     }
 

@@ -72,6 +72,10 @@ abstract class GarminAuthValidator(
 
         val tree = objectMapper.readTree(request.entityStream)
         request.setProperty("tree", tree)
+        // An empty or non-object body has no summary list, so there is no user to check.
+        if (tree == null || !tree.fieldNames().hasNext()) {
+            throw HttpUnauthorizedException("invalid_token", "The request body contains no Garmin data")
+        }
         return extractToken(tree, request)
     }
 
@@ -88,8 +92,7 @@ abstract class GarminAuthValidator(
     protected abstract fun checkIsAuthorised(userId: String, userData: List<JsonNode>): Boolean
 
     /**
-     * Called when a user fails authorization. Override to perform cleanup such as deregistration.
-     * The default implementation is a no-op.
+     * Called when a user fails authorization, to perform cleanup such as deregistration.
      */
     protected abstract fun handleUnauthorised(userId: String, userData: List<JsonNode>)
 
