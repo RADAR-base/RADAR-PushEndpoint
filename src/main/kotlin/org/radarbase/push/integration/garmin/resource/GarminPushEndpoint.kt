@@ -11,10 +11,10 @@ import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import org.radarbase.jersey.auth.Authenticated
 import org.radarbase.jersey.exception.HttpInternalServerException
-import org.radarbase.jersey.exception.HttpUnauthorizedException
 import org.radarbase.push.integration.common.auth.DelegatedAuthValidator.Companion.GARMIN_QUALIFIER
 import org.radarbase.push.integration.common.user.User
 import org.radarbase.push.integration.garmin.service.GarminHealthApiService
+import org.slf4j.LoggerFactory
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Singleton
@@ -158,10 +158,10 @@ class GarminPushEndpoint(
         if (
             authMetadata.getOrDefault("isAnyUnauthorised", "false").toBoolean()
         ) {
-            throw HttpUnauthorizedException(
-                "invalid_auth", "One of the users did not have " +
-                    "correct authorisation information."
-            )
+            // The data of the other users was processed above. Answering an error would make Garmin
+            // resend the whole push again and again, because a user who is not authorized, for example
+            // one who connected with OAuth1 and must connect again, stays unauthorized.
+            logger.warn("Dropped the Garmin data of users that are not authorized. See the earlier warnings.")
         }
         if (responses.any { it.status !in 200..299 }) {
             throw HttpInternalServerException(
@@ -169,5 +169,9 @@ class GarminPushEndpoint(
             )
         }
         return Response.ok().build()
+    }
+
+    companion object {
+        private val logger = LoggerFactory.getLogger(GarminPushEndpoint::class.java)
     }
 }
