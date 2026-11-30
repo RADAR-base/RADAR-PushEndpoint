@@ -35,7 +35,7 @@ class GarminOAuth1AuthValidator(
             return false
         }
         val accessToken = userData[0][USER_ACCESS_TOKEN_KEY].asText()
-        if (userRepository.getOAuth1AccessToken(user) != accessToken) {
+        if (userRepository.getAccessToken(user) != accessToken) {
             logger.warn("The token for user {} does not match with the auth records", userId)
             return false
         }
@@ -51,4 +51,3 @@ class GarminOAuth1AuthValidator(
         private val logger = LoggerFactory.getLogger(GarminOAuth1AuthValidator::class.java)
     }
 }
-

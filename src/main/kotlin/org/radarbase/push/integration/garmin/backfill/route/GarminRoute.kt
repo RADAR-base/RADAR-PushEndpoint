@@ -25,7 +25,7 @@ abstract class GarminRoute(
         return Request.Builder()
             .url(baseUrl + queryParams)
             .get()
-            .addHeader("Authorization", "Bearer ${userRepository.getOAuth2AccessToken(user)}")
+            .addHeader("Authorization", "Bearer ${userRepository.getAccessToken(user)}")
             .build()
     }
 
@@ -56,7 +56,7 @@ abstract class GarminRoute(
                 val request = createRequest(
                     user, "$GARMIN_BACKFILL_BASE_URL/${subPath()}",
                     "?summaryStartTimeInSeconds=${startRange.epochSecond}" +
-                        "&summaryEndTimeInSeconds=${endRange.epochSecond}"
+                            "&summaryEndTimeInSeconds=${endRange.epochSecond}"
                 )
                 RestRequest(request, user, this, startRange, endRange)
             }

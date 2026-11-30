@@ -111,7 +111,6 @@ class GarminRequestGenerator(
             }
         }.toList()
 
-
     private val userNextRequest: MutableMap<String, Instant> = mutableMapOf()
 
     private val routeNextRequest: MutableMap<Route, Instant> = mutableMapOf()

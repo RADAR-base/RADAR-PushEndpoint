@@ -25,7 +25,6 @@ class GarminOAuth2AuthValidator(
             ?: throw HttpUnauthorizedException("invalid_token", "No user ID provided")
     }
 
-
     override fun checkIsAuthorised(userId: String, userData: List<JsonNode>): Boolean {
         val user = resolveUser(userId) ?: return false
         if (!user.isAuthorized) {
@@ -42,7 +41,7 @@ class GarminOAuth2AuthValidator(
             return // user not found, nothing to deregister
         }
         val accessToken = try {
-            userRepository.getOAuth2AccessToken(user)
+            userRepository.getAccessToken(user)
         } catch (e: Exception) {
             logger.warn("Could not fetch OAuth2 token for deregistration of user {}", userId, e)
             return
@@ -54,4 +53,3 @@ class GarminOAuth2AuthValidator(
         private val logger = LoggerFactory.getLogger(GarminOAuth2AuthValidator::class.java)
     }
 }
-

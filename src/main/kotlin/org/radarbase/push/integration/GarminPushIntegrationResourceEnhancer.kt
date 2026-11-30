@@ -19,9 +19,8 @@ import org.radarbase.push.integration.garmin.service.GarminHealthApiService
 import org.radarbase.push.integration.garmin.user.GarminUserRepository
 
 
-class GarminPushIntegrationResourceEnhancer(private val config: Config) : JerseyResourceEnhancer {
-
-
+class GarminPushIntegrationResourceEnhancer(private val config: Config) :
+    JerseyResourceEnhancer {
 
     override fun ResourceConfig.enhance() {
         packages(
