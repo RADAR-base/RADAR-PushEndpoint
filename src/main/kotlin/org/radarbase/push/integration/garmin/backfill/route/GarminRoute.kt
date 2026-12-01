@@ -2,13 +2,11 @@ package org.radarbase.push.integration.garmin.backfill.route
 
 import okhttp3.HttpUrl
 import okhttp3.Request
-import org.radarbase.push.integration.common.auth.Oauth1Signing
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_CONSUMER_KEY
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_NONCE
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_TIMESTAMP
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_VERSION
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_VERSION_VALUE
-import org.radarbase.push.integration.common.auth.SignRequestParams
 import org.radarbase.push.integration.common.user.User
 import org.radarbase.push.integration.garmin.backfill.RestRequest
 import org.radarbase.push.integration.garmin.backfill.Route
@@ -23,24 +21,12 @@ abstract class GarminRoute(
     override val maxIntervalPerRequest: Duration
         get() = DEFAULT_INTERVAL_PER_REQUEST
 
-    fun createRequest(user: User, isOauth2Flow: Boolean, baseUrl: String, queryParams: String): Request {
-        val request = Request.Builder()
+    fun createRequest(user: User, baseUrl: String, queryParams: String): Request {
+        return Request.Builder()
             .url(baseUrl + queryParams)
             .get()
+            .addHeader("Authorization", "Bearer ${userRepository.getAccessToken(user)}")
             .build()
-
-        return if (isOauth2Flow) {
-            val accessToken = userRepository.getOAuth2AccessToken(user)
-            request.newBuilder()
-                .addHeader("Authorization", "Bearer $accessToken")
-                .build()
-        } else {
-            val parameters = getParams(request.url)
-            val requestParams = SignRequestParams(baseUrl, ROUTE_METHOD, parameters)
-            val signedRequest = userRepository.getSignedRequest(user, requestParams)
-
-            Oauth1Signing(signedRequest.parameters).signRequest(request)
-        }
     }
 
     fun getParams(url: HttpUrl): Map<String, String> {
@@ -58,7 +44,6 @@ abstract class GarminRoute(
 
     override fun generateRequests(
         user: User,
-        isOauth2Flow: Boolean,
         start: Instant,
         end: Instant,
         max: Int
@@ -69,9 +54,9 @@ abstract class GarminRoute(
             .map { startRange ->
                 val endRange = (startRange + maxIntervalPerRequest).coerceAtMost(end)
                 val request = createRequest(
-                    user, isOauth2Flow, "$GARMIN_BACKFILL_BASE_URL/${subPath()}",
+                    user, "$GARMIN_BACKFILL_BASE_URL/${subPath()}",
                     "?summaryStartTimeInSeconds=${startRange.epochSecond}" +
-                        "&summaryEndTimeInSeconds=${endRange.epochSecond}"
+                            "&summaryEndTimeInSeconds=${endRange.epochSecond}"
                 )
                 RestRequest(request, user, this, startRange, endRange)
             }

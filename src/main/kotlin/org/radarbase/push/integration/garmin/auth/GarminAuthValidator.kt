@@ -37,25 +37,25 @@ abstract class GarminAuthValidator(
         val userTreeMap: Map<User, JsonNode> = tree[tree.fieldNames().next()]
             // group by user ID since request can contain data from multiple users
             .groupBy { node ->
-                    node[USER_ID_KEY].asText()
+                node[USER_ID_KEY].asText()
+            }
+            .filter { (userId, userData) ->
+                if (checkIsAuthorised(userId, userData)) {
+                    true
+                } else {
+                    isAnyUnauthorised = true
+                    handleUnauthorised(userId, userData)
+                    false
                 }
-                .filter { (userId, userData) ->
-                    if (checkIsAuthorised(userId, userData)) {
-                        true
-                    } else {
-                        isAnyUnauthorised = true
-                        handleUnauthorised(userId, userData)
-                        false
-                    }
-                }
-                .entries
-                .associate { (userId, userData) ->
-                    userRepository.findByExternalId(userId) to
-                        // Map the List<JsonNode> back to <data-type>: [ {<data-1>}, {<data-2>} ]
-                        // so it can be processed in the services without much refactoring
-                        objectMapper.createObjectNode()
-                            .set(tree.fieldNames().next(), objectMapper.valueToTree(userData))
-                }
+            }
+            .entries
+            .associate { (userId, userData) ->
+                userRepository.findByExternalId(userId) to
+                    // Map the List<JsonNode> back to <data-type>: [ {<data-1>}, {<data-2>} ]
+                    // so it can be processed in the services without much refactoring
+                    objectMapper.createObjectNode()
+                        .set(tree.fieldNames().next(), objectMapper.valueToTree(userData))
+            }
 
         request.setProperty("user_tree_map", userTreeMap)
         request.setProperty(
@@ -72,6 +72,10 @@ abstract class GarminAuthValidator(
 
         val tree = objectMapper.readTree(request.entityStream)
         request.setProperty("tree", tree)
+        // An empty or non-object body has no summary list, so there is no user to check.
+        if (tree == null || !tree.fieldNames().hasNext()) {
+            throw HttpUnauthorizedException("invalid_token", "The request body contains no Garmin data")
+        }
         return extractToken(tree, request)
     }
 
@@ -88,8 +92,7 @@ abstract class GarminAuthValidator(
     protected abstract fun checkIsAuthorised(userId: String, userData: List<JsonNode>): Boolean
 
     /**
-     * Called when a user fails authorization. Override to perform cleanup such as deregistration.
-     * The default implementation is a no-op.
+     * Called when a user fails authorization, to perform cleanup such as deregistration.
      */
     protected abstract fun handleUnauthorised(userId: String, userData: List<JsonNode>)
 
@@ -122,4 +125,3 @@ abstract class GarminAuthValidator(
         private val logger = LoggerFactory.getLogger(GarminAuthValidator::class.java)
     }
 }
-
