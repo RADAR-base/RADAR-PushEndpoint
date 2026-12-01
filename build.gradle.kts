@@ -14,7 +14,7 @@ description = "RADAR Push API Gateway to handle secured data flow to backend."
 
 allprojects {
     group = "org.radarbase"
-    version = "0.3.3"
+    version = "1.1.0"
 
     repositories {
         mavenLocal()
