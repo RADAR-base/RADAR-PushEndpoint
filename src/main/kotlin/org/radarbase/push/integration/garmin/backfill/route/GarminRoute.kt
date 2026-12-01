@@ -2,13 +2,11 @@ package org.radarbase.push.integration.garmin.backfill.route
 
 import okhttp3.HttpUrl
 import okhttp3.Request
-import org.radarbase.push.integration.common.auth.Oauth1Signing
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_CONSUMER_KEY
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_NONCE
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_TIMESTAMP
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_VERSION
 import org.radarbase.push.integration.common.auth.Oauth1Signing.Companion.OAUTH_VERSION_VALUE
-import org.radarbase.push.integration.common.auth.SignRequestParams
 import org.radarbase.push.integration.common.user.User
 import org.radarbase.push.integration.garmin.backfill.RestRequest
 import org.radarbase.push.integration.garmin.backfill.Route
@@ -24,16 +22,11 @@ abstract class GarminRoute(
         get() = DEFAULT_INTERVAL_PER_REQUEST
 
     fun createRequest(user: User, baseUrl: String, queryParams: String): Request {
-        val request = Request.Builder()
+        return Request.Builder()
             .url(baseUrl + queryParams)
             .get()
+            .addHeader("Authorization", "Bearer ${userRepository.getAccessToken(user)}")
             .build()
-
-        val parameters = getParams(request.url)
-        val requestParams = SignRequestParams(baseUrl, ROUTE_METHOD, parameters)
-        val signedRequest = userRepository.getSignedRequest(user, requestParams)
-
-        return Oauth1Signing(signedRequest.parameters).signRequest(request)
     }
 
     fun getParams(url: HttpUrl): Map<String, String> {

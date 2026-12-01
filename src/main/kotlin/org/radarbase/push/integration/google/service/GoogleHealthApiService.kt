@@ -213,6 +213,17 @@ class GoogleHealthApiService(
         }
 
         for (ping in pings) {
+            for (interval in ping.intervals) {
+                logger.info(
+                    "Google Health ping for user {} dataType={} physical=[{}, {}) civil=[{}, {})",
+                    user.id,
+                    ping.dataType,
+                    interval.physicalStartTime,
+                    interval.physicalEndTime,
+                    interval.civilStartTime,
+                    interval.civilEndTime,
+                )
+            }
             if (ping.dataType !in googleConfig.effectiveEnabledDataTypes) continue
             for (interval in ping.intervals) {
                 val window = widenInterval(interval)
@@ -590,7 +601,7 @@ class GoogleHealthApiService(
                     resp.code == 401 && !tokenRefreshed -> {
                         logger.info("401 from Google Health — refreshing token for {}", user.id)
                         // A plain token request returns the same cached token until it expires,
-                        // so ask RSA to refresh it at Google.
+                        // so ask RADAR-Rest-Source-Auth to refresh it at Google.
                         token = (userRepository as? GoogleHealthServiceUserRepository)
                             ?.refreshOAuth2AccessToken(user)
                             ?: userRepository.getOAuth2AccessToken(user)

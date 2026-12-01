@@ -11,7 +11,7 @@ import org.radarbase.jersey.auth.AuthValidator
 import org.radarbase.jersey.enhancer.JerseyResourceEnhancer
 import org.radarbase.push.integration.common.auth.DelegatedAuthValidator.Companion.GARMIN_QUALIFIER
 import org.radarbase.push.integration.common.user.User
-import org.radarbase.push.integration.garmin.auth.GarminAuthValidator
+import org.radarbase.push.integration.garmin.auth.GarminOAuth2AuthValidator
 import org.radarbase.push.integration.garmin.factory.GarminAuthMetadataFactory
 import org.radarbase.push.integration.garmin.factory.GarminUserTreeMapFactory
 import org.radarbase.push.integration.garmin.service.BackfillService
@@ -47,7 +47,7 @@ class GarminPushIntegrationResourceEnhancer(private val config: Config) :
             .to(GarminHealthApiService::class.java)
             .`in`(Singleton::class.java)
 
-        bind(GarminAuthValidator::class.java)
+        bind(GarminOAuth2AuthValidator::class.java)
             .to(AuthValidator::class.java)
             .named(GARMIN_QUALIFIER)
             .`in`(Singleton::class.java)

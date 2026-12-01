@@ -19,12 +19,12 @@ import org.radarbase.push.integration.common.auth.SignRequestParams
 import org.radarbase.push.integration.common.inject.ObjectReaderFactory
 import org.radarbase.push.integration.common.user.User
 import org.radarbase.push.integration.common.user.Users
+import org.radarbase.push.integration.garmin.util.GarminTokenCache
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.net.URL
 import java.time.Duration
 import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
 
 @Suppress("UNCHECKED_CAST")
 class GarminServiceUserRepository(
@@ -33,8 +33,7 @@ class GarminServiceUserRepository(
     @Context private val objectReaderFactory: ObjectReaderFactory,
 ) : GarminUserRepository(config) {
     private val garminConfig: GarminConfig = config.pushIntegration.garmin
-    private val cachedCredentials: ConcurrentHashMap<String, OAuth1UserCredentials> =
-        ConcurrentHashMap<String, OAuth1UserCredentials>()
+    private val tokenCache = GarminTokenCache()
     private var nextFetch = MIN_INSTANT
 
     private val baseUrl: HttpUrl
@@ -48,7 +47,7 @@ class GarminServiceUserRepository(
 
     private val userListReader: ObjectReader by lazy { objectReaderFactory.readerFor(Users::class) }
     private val userReader: ObjectReader by lazy { objectReaderFactory.readerFor(GarminUser::class) }
-    private val oauthReader: ObjectReader by lazy { objectReaderFactory.readerFor(OAuth1UserCredentials::class) }
+    private val credentialsReader: ObjectReader by lazy { objectReaderFactory.readerFor(GarminUserCredentials::class) }
     private val signedRequestReader: ObjectReader by lazy { objectReaderFactory.readerFor(SignRequestParams::class) }
 
     init {
@@ -82,18 +81,12 @@ class GarminServiceUserRepository(
         return timedCachedUsers.asSequence()
     }
 
-    fun requestUserCredentials(user: User): OAuth1UserCredentials {
-        val request = requestFor("users/" + user.id + "/token").build()
-        val credentials = makeRequest(request, oauthReader) as OAuth1UserCredentials
-        cachedCredentials[user.id] = credentials
-        return credentials
-    }
-
     @Throws(IOException::class, NotAuthorizedException::class)
     override fun getAccessToken(user: User): String {
-        val credentials: OAuth1UserCredentials =
-            cachedCredentials[user.id] ?: requestUserCredentials(user)
-        return credentials.accessToken
+        return tokenCache.getOrFetchToken(user.id) {
+            val request = requestFor("users/" + user.id + "/token").build()
+            makeRequest(request, credentialsReader)
+        }
     }
 
     @Throws(IOException::class, NotAuthorizedException::class)
