@@ -213,6 +213,17 @@ class GoogleHealthApiService(
         }
 
         for (ping in pings) {
+            for (interval in ping.intervals) {
+                logger.info(
+                    "Google Health ping for user {} dataType={} physical=[{}, {}) civil=[{}, {})",
+                    user.id,
+                    ping.dataType,
+                    interval.physicalStartTime,
+                    interval.physicalEndTime,
+                    interval.civilStartTime,
+                    interval.civilEndTime,
+                )
+            }
             if (ping.dataType !in googleConfig.effectiveEnabledDataTypes) continue
             for (interval in ping.intervals) {
                 val window = widenInterval(interval)
