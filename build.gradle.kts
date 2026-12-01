@@ -17,9 +17,9 @@ allprojects {
     version = "1.1.0"
 
     repositories {
-        mavenLocal()
         mavenCentral()
         maven(url = "https://packages.confluent.io/maven/")
+        mavenLocal()
     }
 }
 
